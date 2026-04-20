@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康知識挑戰賽</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --bg-color: #f4f7f6;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #game-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        /* 進度條 */
+        #progress-container {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--primary-color);
+            border-radius: 5px;
+            transition: width 0.3s;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            font-weight: bold;
+        }
+
+        .btn-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px;
+            font-size: 1rem;
+            border: 2px solid var(--primary-color);
+            background: white;
+            color: var(--primary-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .score-text { font-size: 1.5rem; color: var(--secondary-color); }
+        
+        #timer {
+            font-size: 0.9rem;
+            color: #ff5722;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1>健康知識挑戰賽</h1>
+        <p>測試你的健康常識！準備好了嗎？</p>
+        <button onclick="startGame()">開始遊戲</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div id="timer">剩餘時間：<span id="seconds">15</span>秒</div>
+        <div id="progress-container"><div id="progress-bar"></div></div>
+        <div id="question" class="question-text">題目載入中...</div>
+        <div id="options" class="btn-grid"></div>
+    </div>
+
+    <div id="end-screen" class="hidden">
+        <h2>挑戰結束！</h2>
+        <p class="score-text">你的得分：<span id="final-score">0</span></p>
+        <button onclick="location.reload()">再玩一次</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "成人每日建議飲水量（毫升）大約是多少？",
+            options: ["500", "1000", "體重 x 30", "越多越好"],
+            correct: 2
+        },
+        {
+            q: "哪種維生素可以透過適度曬太陽來幫助人體合成？",
+            options: ["維生素A", "維生素B12", "維生素C", "維生素D"],
+            correct: 3
+        },
+        {
+            q: "下列哪一項不是代謝症候群的判別標準？",
+            options: ["血壓高", "腰圍過粗", "視力衰退", "血糖高"],
+            correct: 2
+        },
+        {
+            q: "為了維持腸道健康，應該多攝取哪類營養素？",
+            options: ["膳食纖維", "蛋白質", "脂肪", "精緻澱粉"],
+            correct: 0
+        },
+        {
+            q: "下列哪種運動屬於有氧運動？",
+            options: ["舉重", "慢跑", "百米衝刺", "平板支撐"],
+            correct: 1
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 15;
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        resetTimer();
+        const q = questions[currentQuestionIndex];
+        document.getElementById('question').innerText = q.q;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => selectAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+
+        // 更新進度條
+        const progress = ((currentQuestionIndex) / questions.length) * 100;
+        document.getElementById('progress-bar').style.width = progress + '%';
+    }
+
+    function selectAnswer(index) {
+        if (index === questions[currentQuestionIndex].correct) {
+            score += 20;
+        }
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            endGame();
+        }
+    }
+
+    function resetTimer() {
+        clearInterval(timer);
+        timeLeft = 15;
+        document.getElementById('seconds').innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('seconds').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                nextQuestion();
+            }
+        }, 1000);
+    }
+
+    function endGame() {
+        clearInterval(timer);
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('progress-bar').style.width = '100%';
+    }
+</script>
+
+</body>
+</html>
